@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文本反馈分析 | Skill 5.2</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f2f5;padding:40px 20px}
+        .container{max-width:1400px;margin:0 auto}
+
+        .header{background:white;border-radius:20px;padding:30px;margin-bottom:30px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+        .header h1{color:#1a1a2e;font-size:2rem}
+        .header .subtitle{color:#666;margin-top:8px}
+
+        .section{background:white;border-radius:20px;padding:25px;margin-bottom:30px;box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+        .section h2{color:#1a1a2e;font-size:1.2rem;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid #667eea}
+
+        .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+        .stat-card{background:#f8f9fa;padding:20px;border-radius:16px;text-align:center;border-top:4px solid #667eea}
+        .stat-card .label{font-size:0.8rem;color:#888}
+        .stat-card .value{font-size:1.5rem;font-weight:bold;color:#1a1a2e}
+
+        .metrics-definition{
+            display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:10px;
+        }
+        .def-item{
+            background:#f8f9fa;padding:12px 16px;border-radius:10px;border-left:3px solid #667eea;
+        }
+        .def-item .def-name{font-weight:600;color:#1a1a2e;display:block;margin-bottom:4px}
+        .def-item .def-desc{font-size:0.85rem;color:#555;line-height:1.5}
+
+        .table-wrapper{overflow-x:auto}
+        table{width:100%;border-collapse:collapse;font-size:0.9rem}
+        th,td{padding:10px 14px;text-align:center;border-bottom:1px solid #eee}
+        th{background:#f8f9fa;font-weight:600;color:#667eea}
+        tr:hover td{background:#fafafa}
+        code{background:#e8eaed;padding:2px 8px;border-radius:4px;font-size:0.85rem}
+
+        .example-group{margin-bottom:16px}
+        .example-group h4{color:#1a1a2e;margin-bottom:8px}
+        .example-item{
+            background:#f8f9fa;padding:10px 14px;border-radius:8px;margin-bottom:4px;
+            display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;
+        }
+        .example-text{font-style:italic;color:#333;font-size:0.9rem}
+        .example-topic{font-size:0.75rem;color:#888}
+
+        .chart-container{max-width:500px;margin:20px auto}
+        .cross-table td{vertical-align:middle}
+
+        .footer{text-align:center;padding:20px;color:#aaa;font-size:0.8rem}
+
+        @media(max-width:768px){.stat-grid,.metrics-definition{grid-template-columns:repeat(2,1fr)}}
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>💬 文本反馈分析</h1>
+        <div class="subtitle">用户反馈情感分析 · 主题分类 · 关键词提取 · 交叉下钻</div>
+    </div>
+
+    <!-- ====== 指标说明 ====== -->
+    <div class="section">
+        <h2>📐 指标说明</h2>
+        
+    <div class="metrics-definition">
+        <div class="def-item">
+            <span class="def-name">📐 情感 (Sentiment)</span>
+            <span class="def-desc">基于关键词判断的反馈倾向：<strong>正面</strong>（满意/推荐/赞扬）、<strong>负面</strong>（不满/抱怨/批评）、<strong>中性</strong>（客观描述/无明确倾向）</span>
+        </div>
+        <div class="def-item">
+            <span class="def-name">📐 主题 (Topic)</span>
+            <span class="def-desc">基于关键词匹配的反馈话题：AI准确性、性能速度、价格/付费、界面/体验、功能特性、客户支持、稳定性</span>
+        </div>
+        <div class="def-item">
+            <span class="def-name">📐 关键词 (Keyword)</span>
+            <span class="def-desc">从反馈中提取的核心词汇（过滤停用词和短词），反映用户关注的具体方面</span>
+        </div>
+        <div class="def-item">
+            <span class="def-name">📐 情感×主题交叉</span>
+            <span class="def-desc">同一主题下不同情感倾向的分布，帮助定位具体问题（例如：性能速度主题下，正面反馈关注"快速"，负面反馈关注"卡顿"）</span>
+        </div>
+    </div>
+    
+    </div>
+
+    <!-- ====== 概览 ====== -->
+    <div class="section">
+        <h2>📊 概览</h2>
+        
+    <div class="stat-grid">
+        <div class="stat-card"><div class="label">总反馈</div><div class="value">2,000</div></div>
+        <div class="stat-card"><div class="label">正面</div><div class="value">894</div></div>
+        <div class="stat-card"><div class="label">负面</div><div class="value">281</div></div>
+        <div class="stat-card"><div class="label">中性</div><div class="value">825</div></div>
+        <div class="stat-card"><div class="label">正面占比</div><div class="value">44.7%</div></div>
+        <div class="stat-card"><div class="label">负面占比</div><div class="value">14.1%</div></div>
+    </div>
+    
+    </div>
+
+    <!-- ====== 情感分析 ====== -->
+    <div class="section">
+        <h2>📈 情感分析</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>情感</th><th>数量</th><th>占比</th><th>平均 NPS</th></tr></thead>
+                <tbody>
+        <tr>
+            <td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2ecc71;"></span> 正面</td>
+            <td>894</td>
+            <td>44.7%</td>
+            <td>9.24</td>
+        </tr>
+        
+        <tr>
+            <td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f39c12;"></span> 中性</td>
+            <td>825</td>
+            <td>41.2%</td>
+            <td>7.20</td>
+        </tr>
+        
+        <tr>
+            <td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e74c3c;"></span> 负面</td>
+            <td>281</td>
+            <td>14.1%</td>
+            <td>3.31</td>
+        </tr>
+        </tbody>
+            </table>
+        </div>
+        <div class="chart-container">
+            <canvas id="sentimentChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ====== 主题分类 ====== -->
+    <div class="section">
+        <h2>📋 主题分类 (Top 10)</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>主题</th><th>提及次数</th><th>占比</th></tr></thead>
+                <tbody>
+        <tr>
+            <td><strong>功能特性</strong></td>
+            <td>668</td>
+            <td>33.4%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>其他</strong></td>
+            <td>589</td>
+            <td>29.4%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>AI准确性, 性能速度</strong></td>
+            <td>151</td>
+            <td>7.5%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>界面/体验</strong></td>
+            <td>127</td>
+            <td>6.3%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>价格/付费</strong></td>
+            <td>122</td>
+            <td>6.1%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>性能速度, 界面/体验</strong></td>
+            <td>75</td>
+            <td>3.8%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>客户支持</strong></td>
+            <td>69</td>
+            <td>3.5%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>AI准确性</strong></td>
+            <td>62</td>
+            <td>3.1%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>性能速度, 稳定性</strong></td>
+            <td>41</td>
+            <td>2.1%</td>
+        </tr>
+        
+        <tr>
+            <td><strong>性能速度, 客户支持</strong></td>
+            <td>34</td>
+            <td>1.7%</td>
+        </tr>
+        </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ====== 高频关键词 ====== -->
+    <div class="section">
+        <h2>🔑 高频关键词</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>关键词</th><th>出现次数</th></tr></thead>
+                <tbody>
+        <tr>
+            <td><code>features</code></td>
+            <td>196</td>
+        </tr>
+        
+        <tr>
+            <td><code>great</code></td>
+            <td>191</td>
+        </tr>
+        
+        <tr>
+            <td><code>analysis</code></td>
+            <td>157</td>
+        </tr>
+        
+        <tr>
+            <td><code>tool</code></td>
+            <td>153</td>
+        </tr>
+        
+        <tr>
+            <td><code>fast</code></td>
+            <td>151</td>
+        </tr>
+        
+        <tr>
+            <td><code>accurate</code></td>
+            <td>151</td>
+        </tr>
+        
+        <tr>
+            <td><code>love</code></td>
+            <td>147</td>
+        </tr>
+        
+        <tr>
+            <td><code>feature</code></td>
+            <td>145</td>
+        </tr>
+        
+        <tr>
+            <td><code>work</code></td>
+            <td>144</td>
+        </tr>
+        
+        <tr>
+            <td><code>very</code></td>
+            <td>137</td>
+        </tr>
+        
+        <tr>
+            <td><code>good</code></td>
+            <td>123</td>
+        </tr>
+        
+        <tr>
+            <td><code>useful</code></td>
+            <td>119</td>
+        </tr>
+        
+        <tr>
+            <td><code>tasks</code></td>
+            <td>116</td>
+        </tr>
+        
+        <tr>
+            <td><code>works</code></td>
+            <td>102</td>
+        </tr>
+        
+        <tr>
+            <td><code>interface</code></td>
+            <td>97</td>
+        </tr>
+        </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ====== 情感 × 主题 交叉分析 ====== -->
+    <div class="section">
+        <h2>📊 情感 × 主题 交叉分析</h2>
+        <p style="color:#888;font-size:0.9rem;margin-bottom:12px;">
+            同一主题下不同情感倾向的分布 + 高频关键词 + 示例反馈
+        </p>
+        <div class="table-wrapper">
+            <table class="cross-table">
+                <thead><tr><th>情感</th><th>主题</th><th>数量</th><th>占比</th><th>Top 关键词</th><th>示例反馈</th></tr></thead>
+                <tbody>
+        <tr>
+            <td>👍 正面</td>
+            <td><strong>功能特性</strong></td>
+            <td>371</td>
+            <td>18.6%</td>
+            <td style="font-size:0.85rem;">analysis(157), tasks(80), data(80)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Excellent tool for coding and analysis."</td>
+        </tr>
+        
+        <tr>
+            <td>👍 正面</td>
+            <td><strong>其他</strong></td>
+            <td>272</td>
+            <td>13.6%</td>
+            <td style="font-size:0.85rem;">great(122), best(80), assistant(80)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Highly recommend to colleagues."</td>
+        </tr>
+        
+        <tr>
+            <td>👍 正面</td>
+            <td><strong>AI准确性, 性能速度</strong></td>
+            <td>72</td>
+            <td>3.6%</td>
+            <td style="font-size:0.85rem;">love(72), capabilities(72), very(72)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Love the AI capabilities, very accurate and fast."</td>
+        </tr>
+        
+        <tr>
+            <td>👍 正面</td>
+            <td><strong>性能速度, 界面/体验</strong></td>
+            <td>75</td>
+            <td>3.8%</td>
+            <td style="font-size:0.85rem;">amazing(75), quickly(75), generates(75)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Amazing how quickly it generates content."</td>
+        </tr>
+        
+        <tr>
+            <td>👍 正面</td>
+            <td><strong>客户支持</strong></td>
+            <td>69</td>
+            <td>3.5%</td>
+            <td style="font-size:0.85rem;">great(69), product(69), really(69)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Great product! Really helps me with my daily work."</td>
+        </tr>
+        
+        <tr>
+            <td>👍 正面</td>
+            <td><strong>价格/付费</strong></td>
+            <td>35</td>
+            <td>1.8%</td>
+            <td style="font-size:0.85rem;">trying(35), worth(35)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Trying it out to see if it's worth it."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>功能特性</strong></td>
+            <td>33</td>
+            <td>1.7%</td>
+            <td style="font-size:0.85rem;">missing(33), some(33), important(33)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Missing some important features."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>性能速度, 稳定性</strong></td>
+            <td>41</td>
+            <td>2.1%</td>
+            <td style="font-size:0.85rem;">crashes(41), often(41), phone(41)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"The app crashes too often on my phone."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>性能速度</strong></td>
+            <td>30</td>
+            <td>1.5%</td>
+            <td style="font-size:0.85rem;">response(30), time(30), slow(30)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Response time is too slow sometimes."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>界面/体验</strong></td>
+            <td>32</td>
+            <td>1.6%</td>
+            <td style="font-size:0.85rem;">interface(32), confusing(32), cluttered(32)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"The interface is confusing and cluttered."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>性能速度, 客户支持</strong></td>
+            <td>34</td>
+            <td>1.7%</td>
+            <td style="font-size:0.85rem;">customer(34), support(34), slow(34)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Customer support is slow to respond."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>价格/付费</strong></td>
+            <td>51</td>
+            <td>2.5%</td>
+            <td style="font-size:0.85rem;">expensive(26), what(26), offers(26)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Too expensive for what it offers."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>AI准确性</strong></td>
+            <td>28</td>
+            <td>1.4%</td>
+            <td style="font-size:0.85rem;">disappointed(28), accuracy(28)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Disappointed with the accuracy."</td>
+        </tr>
+        
+        <tr>
+            <td>👎 负面</td>
+            <td><strong>稳定性</strong></td>
+            <td>32</td>
+            <td>1.6%</td>
+            <td style="font-size:0.85rem;">many(32), bugs(32), latest(32)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Too many bugs in the latest update."</td>
+        </tr>
+        
+        <tr>
+            <td>➖ 中性</td>
+            <td><strong>功能特性</strong></td>
+            <td>264</td>
+            <td>13.2%</td>
+            <td style="font-size:0.85rem;">useful(119), features(88), tool(76)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"The file upload feature is incredibly useful."</td>
+        </tr>
+        
+        <tr>
+            <td>➖ 中性</td>
+            <td><strong>其他</strong></td>
+            <td>317</td>
+            <td>15.8%</td>
+            <td style="font-size:0.85rem;">life(84), changing(84), productivity(84)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"It's okay, does the job."</td>
+        </tr>
+        
+        <tr>
+            <td>➖ 中性</td>
+            <td><strong>AI准确性, 性能速度</strong></td>
+            <td>79</td>
+            <td>4.0%</td>
+            <td style="font-size:0.85rem;">fast(79), accurate(79), reliable(79)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Fast, accurate, and reliable."</td>
+        </tr>
+        
+        <tr>
+            <td>➖ 中性</td>
+            <td><strong>界面/体验</strong></td>
+            <td>95</td>
+            <td>4.8%</td>
+            <td style="font-size:0.85rem;">very(65), intuitive(65), interface(65)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Very intuitive interface, easy to use."</td>
+        </tr>
+        
+        <tr>
+            <td>➖ 中性</td>
+            <td><strong>价格/付费</strong></td>
+            <td>36</td>
+            <td>1.8%</td>
+            <td style="font-size:0.85rem;">price(36), increase(36), justified(36)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"The price increase is not justified."</td>
+        </tr>
+        
+        <tr>
+            <td>➖ 中性</td>
+            <td><strong>AI准确性</strong></td>
+            <td>34</td>
+            <td>1.7%</td>
+            <td style="font-size:0.85rem;">sometimes(34), responses(34), inaccurate(34)</td>
+            <td style="font-size:0.85rem;font-style:italic;color:#555;">"Sometimes the responses are inaccurate."</td>
+        </tr>
+        </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ====== 反馈示例 ====== -->
+    <div class="section">
+        <h2>📝 反馈示例</h2>
+        
+        <div class="example-group">
+            <h4>正面</h4>
+        
+            <div class="example-item">
+                <span class="example-text">"Excellent tool for coding and analysis."</span>
+                <span class="example-topic">主题: 功能特性 | 情感: positive</span>
+            </div>
+            
+            <div class="example-item">
+                <span class="example-text">"Highly recommend to colleagues."</span>
+                <span class="example-topic">主题: 其他 | 情感: positive</span>
+            </div>
+            
+            <div class="example-item">
+                <span class="example-text">"Highly recommend to colleagues."</span>
+                <span class="example-topic">主题: 其他 | 情感: positive</span>
+            </div>
+            </div>
+        <div class="example-group">
+            <h4>负面</h4>
+        
+            <div class="example-item">
+                <span class="example-text">"Missing some important features."</span>
+                <span class="example-topic">主题: 功能特性 | 情感: negative</span>
+            </div>
+            
+            <div class="example-item">
+                <span class="example-text">"The app crashes too often on my phone."</span>
+                <span class="example-topic">主题: 性能速度, 稳定性 | 情感: negative</span>
+            </div>
+            
+            <div class="example-item">
+                <span class="example-text">"The app crashes too often on my phone."</span>
+                <span class="example-topic">主题: 性能速度, 稳定性 | 情感: negative</span>
+            </div>
+            </div>
+        <div class="example-group">
+            <h4>中性</h4>
+        
+            <div class="example-item">
+                <span class="example-text">"Fast, accurate, and reliable."</span>
+                <span class="example-topic">主题: AI准确性, 性能速度 | 情感: neutral</span>
+            </div>
+            
+            <div class="example-item">
+                <span class="example-text">"Fast, accurate, and reliable."</span>
+                <span class="example-topic">主题: AI准确性, 性能速度 | 情感: neutral</span>
+            </div>
+            
+            <div class="example-item">
+                <span class="example-text">"Fast, accurate, and reliable."</span>
+                <span class="example-topic">主题: AI准确性, 性能速度 | 情感: neutral</span>
+            </div>
+            </div>
+    </div>
+
+    <div class="footer">
+        <p>Generated by Skill 5.2: 文本反馈分析</p>
+    </div>
+</div>
+
+<script>
+    const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+    new Chart(sentimentCtx, {
+        type: 'pie',
+        data: {
+            labels: ['正面', '负面', '中性'],
+            datasets: [{
+                data: [
+                    894,
+                    281,
+                    825
+                ],
+                backgroundColor: ['#2ecc71', '#e74c3c', '#f39c12']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let total = context.dataset.data.reduce((a,b) => a + b, 0);
+                            return context.label + ': ' + context.raw + ' (' + (context.raw/total*100).toFixed(1) + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+</body>
+</html>
